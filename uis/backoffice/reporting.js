@@ -1,7 +1,18 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
 
-const runtimeConfig = await loadPublicConfig();
-const reportingApiBase = (runtimeConfig.NEXT_PUBLIC_REPORTING_API_ENDPOINT || "http://localhost:8001").replace(/\/$/, "");
+let reportingApiBase = "http://localhost:8001"; // Default fallback
+
+// Load configuration
+(async () => {
+  try {
+    const runtimeConfig = await loadPublicConfig();
+    reportingApiBase = (runtimeConfig.NEXT_PUBLIC_REPORTING_API_ENDPOINT || "http://localhost:8001").replace(/\/$/, "");
+    console.log("✅ Reporting API Base URL loaded:", reportingApiBase);
+  } catch (error) {
+    console.error("❌ Failed to load config:", error);
+  }
+})();
+
 const tokenKey = "brasaland_access_token";
 const loginForm = document.querySelector("#login-form");
 const reportSection = document.querySelector("#weekly-report");

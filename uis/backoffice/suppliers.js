@@ -3,8 +3,20 @@ import { Sidebar, DashboardHeader } from "./components.js";
 import { track } from "./src/services/telemetry.mjs";
 
 const app = document.querySelector("#app");
-const runtimeConfig = await loadPublicConfig();
-const apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
+
+// Initialize configuration asynchronously
+let apiBase = "http://localhost:8000"; // Default fallback
+
+(async () => {
+  try {
+    const runtimeConfig = await loadPublicConfig();
+    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
+    console.log("✅ API Base URL loaded:", apiBase);
+  } catch (error) {
+    console.error("❌ Failed to load config:", error);
+    apiBase = "http://localhost:8000";
+  }
+})();
 
 // Valid categories from BRIEFING
 const VALID_CATEGORIES = [
@@ -31,6 +43,11 @@ let editingSupplier = null;
 
 // Initialize app
 async function init() {
+  // Wait for configuration to load
+  const runtimeConfig = await loadPublicConfig();
+  apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
+  console.log("✅ API Base URL loaded:", apiBase);
+  
   renderUI();
   await loadSuppliers();
   setupEventListeners();
@@ -424,4 +441,7 @@ function showAlertInModal(message, type) {
 }
 
 // Initialize
-init();
+init().catch(error => {
+  console.error("❌ Failed to initialize suppliers:", error);
+  showAlert("Error al cargar proveedores", "error");
+});

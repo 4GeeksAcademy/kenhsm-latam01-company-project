@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Suppliers API</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .box { background: white; border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { border-left: 4px solid green; }
+        .error { border-left: 4px solid red; }
+        .info { border-left: 4px solid blue; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug: Suppliers API Loading</h1>
+        
+        <div class="box info">
+            <h3>Paso 1: Cargar configuración</h3>
+            <pre id="step1"></pre>
+        </div>
+
+        <div class="box info">
+            <h3>Paso 2: Configuración procesada</h3>
+            <pre id="step2"></pre>
+        </div>
+
+        <div class="box info">
+            <h3>Paso 3: Intentar cargar /suppliers</h3>
+            <pre id="step3"></pre>
+        </div>
+
+        <div class="box">
+            <h3>Paso 4: Resultado final</h3>
+            <pre id="step4"></pre>
+        </div>
+
+        <button onclick="runTest()">🔄 Ejecutar Test</button>
+        <button onclick="location.reload()">🔄 Recargar página</button>
+    </div>
+
+    <script type="module">
+        async function loadPublicConfig() {
+            try {
+                const response = await fetch("./.env.local", { cache: "no-store" });
+                if (!response.ok) return {};
+                const values = {};
+                const contents = await response.text();
+                document.getElementById("step1").textContent = "✅ .env.local cargado:\n" + contents;
+                
+                for (const line of contents.split(/\r?\n/)) {
+                    const match = line.match(/^\s*(NEXT_PUBLIC_[A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+                    if (match) {
+                        let value = match[2].replace(/^(['"])(.*)\1$/, "$2");
+                        value = value.replace(/127\.0\.0\.1/g, "localhost");
+                        if (match[1] === "NEXT_PUBLIC_ADMIN_API_ENDPOINT" && value.includes(":8001")) {
+                            value = value.replace(":8001", ":8000");
+                        }
+                        values[match[1]] = value;
+                    }
+                }
+                return values;
+            } catch (e) {
+                document.getElementById("step1").textContent = "❌ Error: " + e.message;
+                return {};
+            }
+        }
+
+        window.runTest = async function() {
+            try {
+                const config = await loadPublicConfig();
+                
+                document.getElementById("step2").textContent = JSON.stringify(config, null, 2);
+                
+                const apiBase = config.NEXT_PUBLIC_ADMIN_API_ENDPOINT || "http://localhost:8000";
+                const url = `${apiBase}/suppliers`;
+                
+                document.getElementById("step3").textContent = "🔗 URL: " + url + "\n\nIntentando conexión...";
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById("step3").textContent = "✅ HTTP " + response.status + "\n" + 
+                        data.length + " proveedores cargados";
+                    document.getElementById("step4").innerHTML = 
+                        '<span style="color: green;">✅ ¡ÉXITO!</span>\n\n' +
+                        'Proveedores:\n' + data.slice(0, 3).map(p => `  - ${p.name}`).join('\n');
+                } else {
+                    document.getElementById("step3").textContent = "❌ HTTP " + response.status;
+                    document.getElementById("step4").innerHTML = 
+                        '<span style="color: red;">❌ ERROR</span>\n\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById("step4").innerHTML = 
+                    '<span style="color: red;">❌ EXCEPCIÓN</span>\n\n' + error.message;
+            }
+        };
+
+        // Ejecutar al cargar
+        document.addEventListener("DOMContentLoaded", () => {
+            runTest();
+        });
+    </script>
+</body>
+</html>

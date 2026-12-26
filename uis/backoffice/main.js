@@ -5,8 +5,19 @@ import { loadPublicConfig } from "./runtime-config.mjs";
 import { track } from "./src/services/telemetry.mjs";
 
 const app = document.querySelector("#app");
-const runtimeConfig = await loadPublicConfig();
-const apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8001";
+let apiBase = "http://localhost:8001"; // Default fallback
+
+// Load configuration
+(async () => {
+  try {
+    const runtimeConfig = await loadPublicConfig();
+    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8001";
+    console.log("✅ API Base URL loaded:", apiBase);
+  } catch (error) {
+    console.error("❌ Failed to load config:", error);
+  }
+})();
+
 const branchLabels = { central: "Central (Medellín / Miami)", medellin_centro: "Medellín Centro", medellin_laureles: "Medellín Laureles", medellin_envigado: "Medellín Envigado", medellin_bello: "Medellín Bello", medellin_itagui: "Medellín Itagüí", bogota_chapinero: "Bogotá Chapinero", bogota_usaquen: "Bogotá Usaquén", cali_granada: "Cali Granada", barranquilla_norte: "Barranquilla Norte", miami_doral: "Miami Doral", miami_hialeah: "Miami Hialeah", miami_kendall: "Miami Kendall", orlando_international: "Orlando International Drive", fort_lauderdale: "Fort Lauderdale" };
 const categoryLabels = { equipment_failure: "Equipamiento", supply_issue: "Abastecimiento", customer_complaint: "Queja de cliente", staff_issue: "Personal", facility_issue: "Instalaciones", pos_system: "TPV", delivery_issue: "Delivery", other: "Otra" };
 let activeWorkflow = null;

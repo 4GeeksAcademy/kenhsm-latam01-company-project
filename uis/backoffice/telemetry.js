@@ -1,10 +1,21 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
 
-const config = await loadPublicConfig();
-const reportUrl = (
-  config.NEXT_PUBLIC_TELEMETRY_REPORT_ENDPOINT
-  || (config.NEXT_PUBLIC_TELEMETRY_ENDPOINT || "http://localhost:8001/telemetry/events").replace(/\/events\/?$/, "/report")
-).replace(/\/$/, "");
+let reportUrl = "http://localhost:8001/telemetry/events"; // Default fallback
+
+// Load configuration
+(async () => {
+  try {
+    const config = await loadPublicConfig();
+    reportUrl = (
+      config.NEXT_PUBLIC_TELEMETRY_REPORT_ENDPOINT
+      || (config.NEXT_PUBLIC_TELEMETRY_ENDPOINT || "http://localhost:8001/telemetry/events").replace(/\/events\/?$/, "/report")
+    ).replace(/\/$/, "");
+    console.log("✅ Telemetry URL loaded:", reportUrl);
+  } catch (error) {
+    console.error("❌ Failed to load config:", error);
+  }
+})();
+
 const form = document.querySelector("#period-form");
 const startInput = document.querySelector("#start-date");
 const endInput = document.querySelector("#end-date");
