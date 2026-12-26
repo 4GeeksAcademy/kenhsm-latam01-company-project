@@ -12,11 +12,25 @@ let apiBase = "http://localhost:8001"; // Default fallback
   try {
     const runtimeConfig = await loadPublicConfig();
     apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8001";
-    console.log("✅ API Base URL loaded:", apiBase);
+    console.log("✅ API Base URL loaded:", apiBase || "(using proxy at /)");
   } catch (error) {
     console.error("❌ Failed to load config:", error);
   }
 })();
+
+// Helper function to build API URLs
+function getApiUrl(endpoint) {
+  if (!apiBase || apiBase === "") {
+    // Using proxy on backoffice
+    return `/api${endpoint}`;
+  } else if (apiBase.startsWith("http")) {
+    // Using full URL (localhost)
+    return `${apiBase}/api${endpoint}`;
+  } else {
+    // Using relative path
+    return `${apiBase}/api${endpoint}`;
+  }
+}
 
 const branchLabels = { central: "Central (Medellín / Miami)", medellin_centro: "Medellín Centro", medellin_laureles: "Medellín Laureles", medellin_envigado: "Medellín Envigado", medellin_bello: "Medellín Bello", medellin_itagui: "Medellín Itagüí", bogota_chapinero: "Bogotá Chapinero", bogota_usaquen: "Bogotá Usaquén", cali_granada: "Cali Granada", barranquilla_norte: "Barranquilla Norte", miami_doral: "Miami Doral", miami_hialeah: "Miami Hialeah", miami_kendall: "Miami Kendall", orlando_international: "Orlando International Drive", fort_lauderdale: "Fort Lauderdale" };
 const categoryLabels = { equipment_failure: "Equipamiento", supply_issue: "Abastecimiento", customer_complaint: "Queja de cliente", staff_issue: "Personal", facility_issue: "Instalaciones", pos_system: "TPV", delivery_issue: "Delivery", other: "Otra" };
@@ -201,7 +215,7 @@ async function createIncident(event) {
   try {
     const payload = Object.fromEntries(new FormData(form));
     console.log("📤 Enviando incidencia:", payload);
-    const response = await fetch(`${apiBase}/api/incidents`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await fetch(getApiUrl("/incidents"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
     console.log("📥 Respuesta del servidor:", data, "Status:", response.status);
     if (!response.ok) {
@@ -219,7 +233,7 @@ async function loadIncidents() {
   list.innerHTML = "<p>Cargando incidencias...</p>";
   const params = new URLSearchParams([...filters.querySelectorAll("select")].filter((select) => select.value).map((select) => [select.name, select.value]));
   try {
-    const [incidentsResponse, summaryResponse] = await Promise.all([fetch(`${apiBase}/api/incidents?${params}`), fetch(`${apiBase}/api/incidents/summary`)]);
+    const [incidentsResponse, summaryResponse] = await Promise.all([fetch(`${getApiUrl("/incidents")}?${params}`), fetch(getApiUrl("/incidents/summary"))]);
     if (!incidentsResponse.ok || !summaryResponse.ok) throw new Error("No se pudieron cargar las incidencias.");
     const incidents = await incidentsResponse.json(); renderIncidentList(incidents); renderIncidentSummary(await summaryResponse.json());
   } catch (error) { list.innerHTML = `<p class="error-message">${error.message} <button type="button" id="retry-incidents">Reintentar</button></p>`; document.querySelector("#retry-incidents")?.addEventListener("click", loadIncidents); }
@@ -235,7 +249,7 @@ function renderIncidentList(incidents) {
 function statusOptions(current) { return [["open", "Abierta"], ["in_progress", "En progreso"], ["resolved", "Resuelta"], ["discarded", "Descartada"]].map(([value, label]) => `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`).join(""); }
 async function updateIncidentStatus(event) {
   const select = event.currentTarget; const previous = select.dataset.previousStatus;
-  try { const response = await fetch(`${apiBase}/api/incidents/${select.dataset.incidentId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: select.value }) }); if (!response.ok) throw new Error(); select.dataset.previousStatus = select.value; await loadIncidents(); }
+  try { const response = await fetch(`${getApiUrl("/incidents")}/${select.dataset.incidentId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: select.value }) }); if (!response.ok) throw new Error(); select.dataset.previousStatus = select.value; await loadIncidents(); }
   catch { select.value = previous; document.querySelector("#incident-load-status").textContent = "No se pudo actualizar el estado."; }
 }
 function renderIncidentSummary(summary) {
@@ -270,7 +284,7 @@ async function analyzeIncidents(event) {
   try {
     const formData = new FormData();
     formData.append("file", file);
-    response = await fetch(`${apiBase}/api/incidents/analyze`, {
+    response = await fetch(getApiUrl("/incidents/analyze"), {
       method: "POST",
       body: formData,
       headers: { "X-Request-ID": requestId },
@@ -293,7 +307,7 @@ async function analyzeIncidents(event) {
     }
     status.textContent = "Análisis completado.";
     result.innerHTML = renderAnalysis(payload);
-    download.href = `${apiBase}/api/incidents/results/export`;
+    download.href = getApiUrl("/incidents/results/export");
     download.classList.remove("is-disabled");
     download.removeAttribute("aria-disabled");
     track("incident_analysis_completed", {
