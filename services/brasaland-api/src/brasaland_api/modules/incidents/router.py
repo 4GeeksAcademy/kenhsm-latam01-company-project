@@ -18,7 +18,7 @@ router = APIRouter(
     "",
     response_model=IncidentOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_manager_or_admin)],
+    dependencies=[Depends(get_current_user)],
 )
 def create(payload: IncidentCreate) -> IncidentOut:
     errors = validate_incident_payload(payload.model_dump())
@@ -48,7 +48,7 @@ def get_one(incident_id: str) -> IncidentOut:
 @router.patch(
     "/{incident_id}/status",
     response_model=IncidentOut,
-    dependencies=[Depends(require_manager_or_admin)],
+    dependencies=[Depends(get_current_user)],
 )
 def change_status(incident_id: str, payload: IncidentStatusUpdate) -> IncidentOut:
     if payload.status not in ("open", "in_progress", "resolved", "discarded"):

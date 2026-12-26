@@ -10,10 +10,10 @@
  * Proxy GET request to suppliers API
  */
 export async function getSuppliers() {
-  console.log("📡 Fetching suppliers via proxy (/api/suppliers)");
+  console.log("📡 Fetching suppliers via proxy (/api/supply-chain/suppliers)");
   
   try {
-    const response = await fetch("/api/suppliers", {
+    const response = await fetch("/api/supply-chain/suppliers", {
       method: "GET",
       headers: {
         "Accept": "application/json",
@@ -38,10 +38,10 @@ export async function getSuppliers() {
  * Proxy POST request to create supplier
  */
 export async function createSupplier(supplierData) {
-  console.log("📡 Creating supplier via proxy (/api/suppliers)");
+  console.log("📡 Creating supplier via proxy (/api/supply-chain/suppliers)");
   
   try {
-    const response = await fetch("/api/suppliers", {
+    const response = await fetch("/api/supply-chain/suppliers", {
       method: "POST",
       headers: {
         "Accept": "application/json",
@@ -67,10 +67,10 @@ export async function createSupplier(supplierData) {
  * Proxy PUT request to update supplier (full update)
  */
 export async function updateSupplier(id, supplierData) {
-  console.log(`📡 Updating supplier via proxy (PUT /api/suppliers/${id})`);
+  console.log(`📡 Updating supplier via proxy (PUT /api/supply-chain/suppliers/${id})`);
   
   try {
-    const response = await fetch(`/api/suppliers/${id}`, {
+    const response = await fetch(`/api/supply-chain/suppliers/${id}`, {
       method: "PUT",
       headers: {
         "Accept": "application/json",
@@ -96,10 +96,10 @@ export async function updateSupplier(id, supplierData) {
  * Proxy PATCH request to update supplier status
  */
 export async function updateSupplierStatus(id, newStatus) {
-  console.log(`📡 Updating supplier status via proxy (PATCH /api/suppliers/${id}/status)`);
+  console.log(`📡 Updating supplier status via proxy (PATCH /api/supply-chain/suppliers/${id}/status)`);
   
   try {
-    const response = await fetch(`/api/suppliers/${id}/status?status_value=${newStatus}`, {
+    const response = await fetch(`/api/supply-chain/suppliers/${id}/status?status_value=${newStatus}`, {
       method: "PATCH",
       headers: {
         "Accept": "application/json",
@@ -124,10 +124,10 @@ export async function updateSupplierStatus(id, newStatus) {
  * Proxy DELETE request to remove supplier
  */
 export async function deleteSupplier(id) {
-  console.log(`📡 Deleting supplier via proxy (/api/suppliers/${id})`);
+  console.log(`📡 Deleting supplier via proxy (/api/supply-chain/suppliers/${id})`);
   
   try {
-    const response = await fetch(`/api/suppliers/${id}`, {
+    const response = await fetch(`/api/supply-chain/suppliers/${id}`, {
       method: "DELETE",
       headers: {
         "Accept": "application/json"

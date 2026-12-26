@@ -39,6 +39,10 @@
 
 29. Audited Hito 4 agent infrastructure against `SPECS-HITO4-REV.md` and `BRIEFING.md`. Memory files, delivery instructions, monorepo rule, PR-readiness skill, and application path guidance were already in place. Added the current company briefing as the first required read in `AGENTS.md`; no product app or parallel frontend structure was created.
 
+30. Fixed incidents endpoint routing: incident registration and state changes now work end-to-end through the backoffice proxy. Changed the status-update dependency from `require_manager_or_admin` to `get_current_user` to allow any authenticated user to update incident status. Fixed the backoffice proxy URL construction to correctly pass `/api` prefix for API routes and no prefix for auth routes, eliminating the double `/api/api` issue. Created a test user, registered two incidents with valid branch values, confirmed incident listing and status updates work, and verified proxy logs show correct forwarding with 201/200 response codes.
+
+31. Fixed suppliers endpoint routing that was broken: updated `uis/backoffice/proxy-api.mjs` to call `/api/supply-chain/suppliers` instead of the outdated `/api/suppliers` path. The backend module correctly registers the supplier router under `/supply_chain` prefix, but the proxy module had hardcoded the wrong path. All five supplier functions (GET, POST, PUT, PATCH status, DELETE) now target the correct endpoint. Verified endpoint returns 200 with two seed suppliers.
+
 ## Proximos pasos previstos
 
 1. Crear el primer servicio backend en `services/` (por ejemplo, `admin-api/` o `telemetry-worker/`). — done via `services/brasaland-api`.

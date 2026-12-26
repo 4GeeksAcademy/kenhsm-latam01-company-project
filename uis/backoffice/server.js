@@ -32,7 +32,7 @@ console.log(`📡 Proxying API calls to: ${API_BASE}`);
 /**
  * Generic proxy middleware to forward requests to backend
  */
-const proxyRequest = async (req, res, basePath = '/api') => {
+const proxyRequest = async (req, res, basePath = '') => {
   try {
     const apiPath = req.path; // This includes the leading /
     const queryString = Object.keys(req.query).length > 0 
@@ -115,7 +115,7 @@ app.use('/api', (req, res) => {
  */
 app.use('/auth', (req, res) => {
   // For /auth routes, no /api prefix needed
-  proxyRequest(req, res, '/auth');
+  proxyRequest(req, res, '');
 });
 
 // Health check
