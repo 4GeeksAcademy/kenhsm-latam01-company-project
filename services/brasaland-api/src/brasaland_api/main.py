@@ -127,8 +127,15 @@ app.include_router(reporting_router)
 
 @app.get("/", tags=["info"])
 async def root():
-    """API root - redirige a documentación."""
-    return RedirectResponse(url="/docs")
+    """API root - información de la API."""
+    return {
+        "name": "Brasaland API",
+        "version": "0.1.0",
+        "description": "API central para operaciones de Brasaland",
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "health": "/health"
+    }
 
 
 @app.get("/health", response_model=HealthOut, tags=["health"])
