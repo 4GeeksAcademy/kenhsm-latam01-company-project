@@ -6,6 +6,7 @@ import { track } from "./src/services/telemetry.mjs";
 
 const app = document.querySelector("#app");
 let apiBase = "http://localhost:8001"; // Default fallback
+let authToken = localStorage.getItem("brasaland_auth_token"); // Try to load token from storage
 
 // Load configuration
 (async () => {
@@ -14,23 +15,77 @@ let apiBase = "http://localhost:8001"; // Default fallback
     // Note: empty string means using proxy on backoffice, so check for undefined/null only
     apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT !== undefined ? runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT : (window.BRASALAND_API_URL || "http://localhost:8001");
     console.log("✅ API Base URL loaded:", apiBase || "(using proxy at /)");
+    
+    // If no token and we're in development, create a default dev token
+    if (!authToken && (apiBase === "" || apiBase.includes("localhost"))) {
+      console.log("💡 Attempting to get development token...");
+      await obtainDevToken();
+    }
   } catch (error) {
     console.error("❌ Failed to load config:", error);
   }
 })();
 
+// Helper function to get development token
+async function obtainDevToken() {
+  try {
+    // Try to login with default dev credentials
+    const response = await fetch(getApiBaseUrl() + "/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "username=test@example.com&password=TestPassword123"
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      authToken = data.access_token;
+      localStorage.setItem("brasaland_auth_token", authToken);
+      console.log("✅ Development token obtained");
+    } else {
+      console.warn("⚠️ Could not obtain development token");
+    }
+  } catch (error) {
+    console.warn("⚠️ Failed to obtain development token:", error.message);
+  }
+}
+
+// Helper function to get API base URL
+function getApiBaseUrl() {
+  if (!apiBase || apiBase === "") {
+    return "";  // Using proxy on backoffice
+  } else {
+    return apiBase.startsWith("http") ? apiBase : apiBase;
+  }
+}
+
 // Helper function to build API URLs
 function getApiUrl(endpoint) {
-  if (!apiBase || apiBase === "") {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl || baseUrl === "") {
     // Using proxy on backoffice
     return `/api${endpoint}`;
-  } else if (apiBase.startsWith("http")) {
+  } else if (baseUrl.startsWith("http")) {
     // Using full URL (localhost)
-    return `${apiBase}/api${endpoint}`;
+    return `${baseUrl}/api${endpoint}`;
   } else {
     // Using relative path
-    return `${apiBase}/api${endpoint}`;
+    return `${baseUrl}/api${endpoint}`;
   }
+}
+
+// Helper function to make authenticated fetch requests
+async function fetchAPI(url, options = {}) {
+  const headers = options.headers || {};
+  
+  // Add auth token if available
+  if (authToken) {
+    headers["Authorization"] = `Bearer ${authToken}`;
+  }
+  
+  return fetch(url, {
+    ...options,
+    headers
+  });
 }
 
 const branchLabels = { central: "Central (Medellín / Miami)", medellin_centro: "Medellín Centro", medellin_laureles: "Medellín Laureles", medellin_envigado: "Medellín Envigado", medellin_bello: "Medellín Bello", medellin_itagui: "Medellín Itagüí", bogota_chapinero: "Bogotá Chapinero", bogota_usaquen: "Bogotá Usaquén", cali_granada: "Cali Granada", barranquilla_norte: "Barranquilla Norte", miami_doral: "Miami Doral", miami_hialeah: "Miami Hialeah", miami_kendall: "Miami Kendall", orlando_international: "Orlando International Drive", fort_lauderdale: "Fort Lauderdale" };
@@ -216,7 +271,7 @@ async function createIncident(event) {
   try {
     const payload = Object.fromEntries(new FormData(form));
     console.log("📤 Enviando incidencia:", payload);
-    const response = await fetch(getApiUrl("/incidents"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await fetchAPI(getApiUrl("/incidents"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
     console.log("📥 Respuesta del servidor:", data, "Status:", response.status);
     if (!response.ok) {
@@ -234,7 +289,7 @@ async function loadIncidents() {
   list.innerHTML = "<p>Cargando incidencias...</p>";
   const params = new URLSearchParams([...filters.querySelectorAll("select")].filter((select) => select.value).map((select) => [select.name, select.value]));
   try {
-    const [incidentsResponse, summaryResponse] = await Promise.all([fetch(`${getApiUrl("/incidents")}?${params}`), fetch(getApiUrl("/incidents/summary"))]);
+    const [incidentsResponse, summaryResponse] = await Promise.all([fetchAPI(`${getApiUrl("/incidents")}?${params}`), fetchAPI(getApiUrl("/incidents/summary"))]);
     if (!incidentsResponse.ok || !summaryResponse.ok) throw new Error("No se pudieron cargar las incidencias.");
     const incidents = await incidentsResponse.json(); renderIncidentList(incidents); renderIncidentSummary(await summaryResponse.json());
   } catch (error) { list.innerHTML = `<p class="error-message">${error.message} <button type="button" id="retry-incidents">Reintentar</button></p>`; document.querySelector("#retry-incidents")?.addEventListener("click", loadIncidents); }
@@ -250,7 +305,7 @@ function renderIncidentList(incidents) {
 function statusOptions(current) { return [["open", "Abierta"], ["in_progress", "En progreso"], ["resolved", "Resuelta"], ["discarded", "Descartada"]].map(([value, label]) => `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`).join(""); }
 async function updateIncidentStatus(event) {
   const select = event.currentTarget; const previous = select.dataset.previousStatus;
-  try { const response = await fetch(`${getApiUrl("/incidents")}/${select.dataset.incidentId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: select.value }) }); if (!response.ok) throw new Error(); select.dataset.previousStatus = select.value; await loadIncidents(); }
+  try { const response = await fetchAPI(`${getApiUrl("/incidents")}/${select.dataset.incidentId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: select.value }) }); if (!response.ok) throw new Error(); select.dataset.previousStatus = select.value; await loadIncidents(); }
   catch { select.value = previous; document.querySelector("#incident-load-status").textContent = "No se pudo actualizar el estado."; }
 }
 function renderIncidentSummary(summary) {
@@ -285,7 +340,7 @@ async function analyzeIncidents(event) {
   try {
     const formData = new FormData();
     formData.append("file", file);
-    response = await fetch(getApiUrl("/incidents/analyze"), {
+    response = await fetchAPI(getApiUrl("/incidents/analyze"), {
       method: "POST",
       body: formData,
       headers: { "X-Request-ID": requestId },
