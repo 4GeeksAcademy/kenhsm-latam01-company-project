@@ -12,6 +12,13 @@ class SupplierOut(BaseModel):
     id: str
     name: str
     country: str
+    contact_email: str | None = None
+    categories: list[str] = []
+    rate_per_unit: float = 0.0
+    currency: str = "USD"
+    status: Literal["active", "suspended"] = "active"
+    notes: str | None = None
+    updated_at: datetime | None = None
 
 
 class PurchaseOrderCreate(BaseModel):

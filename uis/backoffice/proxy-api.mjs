@@ -6,6 +6,18 @@
  * and works in Codespaces where port forwarding is unreliable.
  */
 
+function getAuthHeaders() {
+  const token = localStorage.getItem("brasaland_auth_token");
+  const headers = {
+    "Accept": "application/json",
+    "Content-Type": "application/json"
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 /**
  * Proxy GET request to suppliers API
  */
@@ -15,10 +27,7 @@ export async function getSuppliers() {
   try {
     const response = await fetch("/api/supply-chain/suppliers", {
       method: "GET",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json"
-      }
+      headers: getAuthHeaders()
     });
     
     if (!response.ok) {
@@ -43,10 +52,7 @@ export async function createSupplier(supplierData) {
   try {
     const response = await fetch("/api/supply-chain/suppliers", {
       method: "POST",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json"
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(supplierData)
     });
     
@@ -72,10 +78,7 @@ export async function updateSupplier(id, supplierData) {
   try {
     const response = await fetch(`/api/supply-chain/suppliers/${id}`, {
       method: "PUT",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json"
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(supplierData)
     });
     
@@ -101,10 +104,7 @@ export async function updateSupplierStatus(id, newStatus) {
   try {
     const response = await fetch(`/api/supply-chain/suppliers/${id}/status?status_value=${newStatus}`, {
       method: "PATCH",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json"
-      }
+      headers: getAuthHeaders()
     });
     
     if (!response.ok) {
@@ -129,9 +129,7 @@ export async function deleteSupplier(id) {
   try {
     const response = await fetch(`/api/supply-chain/suppliers/${id}`, {
       method: "DELETE",
-      headers: {
-        "Accept": "application/json"
-      }
+      headers: getAuthHeaders()
     });
     
     if (!response.ok) {

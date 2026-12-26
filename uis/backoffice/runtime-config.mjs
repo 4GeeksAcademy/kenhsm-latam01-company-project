@@ -75,9 +75,9 @@ function fixApiUrlsForEnvironment(config) {
       for (const key in config) {
         if (config[key] && typeof config[key] === 'string') {
           if (key === "NEXT_PUBLIC_ADMIN_API_ENDPOINT") {
-            // Use backoffice as proxy - the endpoint should be just the base path without "/api"
-            config[key] = "";
-            console.log(`  🔗 ${key} → (using proxy at /) (via proxy)`);
+            // Use backoffice as proxy - set to /api/ so the proxy is detected
+            config[key] = "/api/";
+            console.log(`  🔗 ${key} → ${config[key]} (via proxy)`);
           } else if (key === "NEXT_PUBLIC_TELEMETRY_ENDPOINT") {
             // Use backoffice as proxy
             config[key] = "/api/telemetry/events";

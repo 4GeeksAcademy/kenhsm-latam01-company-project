@@ -13,8 +13,30 @@ from brasaland_api.modules.users.models import UserRecord
 router = APIRouter(prefix="/supply-chain", tags=["supply-chain"])
 
 _SUPPLIERS = [
-    {"id": "SUP-001", "name": "Carnes del Valle", "country": "CO"},
-    {"id": "SUP-014", "name": "Florida Produce Co.", "country": "US"},
+    {
+        "id": "SUP-001",
+        "name": "Carnes del Valle",
+        "country": "CO",
+        "contact_email": "contacto@carnesdelvalle.co",
+        "categories": ["carne"],
+        "rate_per_unit": 15000.0,
+        "currency": "COP",
+        "status": "active",
+        "notes": "Proveedor de carnes premium",
+        "updated_at": datetime.now(timezone.utc),
+    },
+    {
+        "id": "SUP-014",
+        "name": "Florida Produce Co.",
+        "country": "US",
+        "contact_email": "info@floridaproduce.com",
+        "categories": ["verduras_y_hortalizas", "bebidas"],
+        "rate_per_unit": 12.50,
+        "currency": "USD",
+        "status": "active",
+        "notes": "Distribuidor de productos frescos",
+        "updated_at": datetime.now(timezone.utc),
+    },
 ]
 
 _PURCHASE_ORDERS: list[dict] = []
