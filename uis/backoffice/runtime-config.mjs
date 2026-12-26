@@ -33,8 +33,8 @@ export function loadPublicConfig() {
           }
         }
         
-        // Fix localhost URLs to use Codespaces public URL if running there
-        return fixLocalhostForCodespaces(values);
+        // Fix for Codespaces: use proxy or relative paths
+        return fixApiUrlsForEnvironment(values);
       })
       .catch((error) => {
         console.error("❌ Error loading .env.local:", error);
@@ -50,37 +50,44 @@ function getDefaultConfig() {
     NEXT_PUBLIC_ADMIN_API_ENDPOINT: "http://localhost:8000",
     NEXT_PUBLIC_TELEMETRY_ENDPOINT: "http://localhost:8000/telemetry/events"
   };
-  return fixLocalhostForCodespaces(defaults);
+  return fixApiUrlsForEnvironment(defaults);
 }
 
-function fixLocalhostForCodespaces(config) {
-  // Detect if running in GitHub Codespaces
+function fixApiUrlsForEnvironment(config) {
   const currentUrl = window.location.href;
   console.log("🌐 Current URL:", currentUrl);
   
-  // Codespaces URLs look like: https://name-port.app.github.dev/
-  const codespaceMatch = currentUrl.match(/https:\/\/([\w-]+)-(\d+)\.app\.github\.dev/);
+  // Check if running in GitHub Codespaces
+  const isCodespaces = currentUrl.includes(".app.github.dev");
   
-  if (codespaceMatch) {
+  if (isCodespaces) {
     console.log("🚀 Detected GitHub Codespaces environment");
-    const [fullMatch, namePrefix] = codespaceMatch;
     
-    // For each localhost URL, replace with Codespaces public URL
-    for (const key in config) {
-      if (config[key] && typeof config[key] === 'string' && config[key].includes("localhost")) {
-        const localUrl = new URL(config[key]);
-        const port = localUrl.port || (localUrl.protocol === "https:" ? 443 : 80);
-        
-        // Build Codespaces public URL
-        const codespaceUrl = `https://${namePrefix}-${port}.app.github.dev`;
-        console.log(`  🔗 Converting: ${config[key]}`);
-        console.log(`     → to: ${codespaceUrl}`);
-        
-        config[key] = codespaceUrl;
+    // Extract the codespace name and current port
+    const urlMatch = currentUrl.match(/https:\/\/([\w-]+)-(\d+)\.app\.github\.dev/);
+    if (urlMatch) {
+      const [, codespacePrefix] = urlMatch;
+      
+      // For Codespaces, we need to use a proxy endpoint on the backoffice server
+      // since Codespaces doesn't properly forward all ports publicly
+      console.log("📡 Using /api/ proxy on backoffice for all API calls");
+      
+      for (const key in config) {
+        if (config[key] && typeof config[key] === 'string') {
+          if (key === "NEXT_PUBLIC_ADMIN_API_ENDPOINT") {
+            // Use backoffice as proxy
+            config[key] = "/api/suppliers";
+            console.log(`  🔗 ${key} → ${config[key]} (via proxy)`);
+          } else if (key === "NEXT_PUBLIC_TELEMETRY_ENDPOINT") {
+            // Use backoffice as proxy
+            config[key] = "/api/telemetry/events";
+            console.log(`  🔗 ${key} → ${config[key]} (via proxy)`);
+          }
+        }
       }
     }
   } else {
-    console.log("💻 Running locally (not in Codespaces)");
+    console.log("💻 Running locally - using localhost URLs");
   }
   
   console.log("✅ Config loaded:", config);

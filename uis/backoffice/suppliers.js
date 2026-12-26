@@ -1,4 +1,5 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
+import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from "./proxy-api.mjs";
 import { Sidebar, DashboardHeader } from "./components.js";
 import { track } from "./src/services/telemetry.mjs";
 
@@ -6,6 +7,7 @@ const app = document.querySelector("#app");
 
 // Default configuration
 let apiBase = "http://localhost:8000";
+let useProxy = false;
 
 // Valid categories from BRIEFING
 const VALID_CATEGORIES = [
@@ -39,12 +41,18 @@ async function init() {
     const runtimeConfig = await loadPublicConfig();
     console.log("📋 Runtime config received:", runtimeConfig);
     
+    // Detect if using proxy (config will have /api/ paths in Codespaces)
+    if (runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT && runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT.startsWith("/api/")) {
+      useProxy = true;
+      console.log("🔄 Using proxy mode for API calls");
+    }
+    
     apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
     console.log("✅ Using apiBase:", apiBase);
     
     renderUI();
     
-    console.log("📡 Fetching suppliers from:", `${apiBase}/suppliers`);
+    console.log("📡 Fetching suppliers...");
     await loadSuppliers();
     
     setupEventListeners();
@@ -204,20 +212,28 @@ function updateCurrency() {
 
 async function loadSuppliers() {
   try {
-    console.log("🔄 loadSuppliers() called with apiBase:", apiBase);
-    const url = `${apiBase}/suppliers`;
-    console.log(`📡 Fetching from: ${url}`);
+    console.log("🔄 loadSuppliers() called, useProxy:", useProxy);
     
-    const response = await fetch(url);
-    console.log(`📊 Response status: ${response.status}`);
+    let suppliers_data;
     
-    if (!response.ok) {
-      throw new Error(`Failed to load suppliers: ${response.status} ${response.statusText}`);
+    if (useProxy) {
+      console.log("📡 Using proxy to fetch suppliers");
+      suppliers_data = await getSuppliers();
+    } else {
+      console.log(`📡 Fetching from: ${apiBase}/suppliers`);
+      const url = `${apiBase}/suppliers`;
+      const response = await fetch(url);
+      console.log(`📊 Response status: ${response.status}`);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to load suppliers: ${response.status} ${response.statusText}`);
+      }
+      
+      suppliers_data = await response.json();
     }
     
-    suppliers = await response.json();
-    console.log(`✅ Loaded ${suppliers.length} suppliers`);
-    
+    console.log(`✅ Loaded ${suppliers_data.length} suppliers`);
+    suppliers = suppliers_data;
     filteredSuppliers = [...suppliers];
     renderSuppliers();
   } catch (error) {
@@ -353,11 +369,25 @@ async function handleFormSubmit(e) {
   };
 
   try {
-    const response = await fetch(`${apiBase}/suppliers`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data)
-    });
+    let response;
+    
+    if (useProxy) {
+      if (editingSupplier) {
+        // Update existing
+        await updateSupplier(editingSupplier.id, data);
+      } else {
+        // Create new
+        await createSupplier(data);
+      }
+      response = { ok: true };
+    } else {
+      // Direct fetch for local dev
+      response = await fetch(`${apiBase}/suppliers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    }
 
     if (!response.ok) {
       const error = await response.json();
@@ -406,11 +436,20 @@ window.toggleStatus = async function(id, newStatus) {
   }
 
   try {
-    const response = await fetch(`${apiBase}/suppliers/${id}/status?status_value=${newStatus}`, {
-      method: "PATCH"
-    });
+    if (useProxy) {
+      // For proxy, we update via updateSupplier
+      const supplier = suppliers.find(s => s.id === id);
+      if (supplier) {
+        const updated = { ...supplier, status: newStatus };
+        await updateSupplier(id, updated);
+      }
+    } else {
+      const response = await fetch(`${apiBase}/suppliers/${id}/status?status_value=${newStatus}`, {
+        method: "PATCH"
+      });
 
-    if (!response.ok) throw new Error("Failed to update status");
+      if (!response.ok) throw new Error("Failed to update status");
+    }
 
     showAlert("Estado actualizado", "success");
     await loadSuppliers();
@@ -426,11 +465,15 @@ window.deleteSupplier = async function(id) {
   }
 
   try {
-    const response = await fetch(`${apiBase}/suppliers/${id}`, {
-      method: "DELETE"
-    });
+    if (useProxy) {
+      await deleteSupplier(id);
+    } else {
+      const response = await fetch(`${apiBase}/suppliers/${id}`, {
+        method: "DELETE"
+      });
 
-    if (!response.ok) throw new Error("Failed to delete supplier");
+      if (!response.ok) throw new Error("Failed to delete supplier");
+    }
 
     showAlert("Proveedor eliminado", "success");
     await loadSuppliers();
