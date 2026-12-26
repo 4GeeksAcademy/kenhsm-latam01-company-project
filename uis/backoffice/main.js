@@ -58,6 +58,7 @@ mountApp("#app", () => `
 
 document.querySelector("#incident-form")?.addEventListener("submit", analyzeIncidents);
 document.querySelector("#incident-file")?.addEventListener("change", startIncidentWorkflow);
+document.querySelector("#new-incident-form")?.addEventListener("submit", createIncident);
 app.addEventListener("click", trackNavigation);
 track("section_viewed", { section_id: "operations", client_area: "backoffice", navigation_source: "unknown" });
 
