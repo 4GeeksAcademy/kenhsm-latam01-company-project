@@ -30,11 +30,17 @@ let authToken = localStorage.getItem("brasaland_auth_token"); // Try to load tok
 async function obtainDevToken() {
   try {
     // Try to login with default dev credentials
-    const response = await fetch(getApiBaseUrl() + "/auth/login", {
+    // Use the correct /api/auth/login path for the API
+    const loginUrl = getApiUrl("/auth/login");
+    console.log("🔐 Attempting to get token from:", loginUrl);
+    
+    const response = await fetch(loginUrl, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "username=test@example.com&password=TestPassword123"
     });
+    
+    console.log("🔐 Login response status:", response.status);
     
     if (response.ok) {
       const data = await response.json();
@@ -42,7 +48,8 @@ async function obtainDevToken() {
       localStorage.setItem("brasaland_auth_token", authToken);
       console.log("✅ Development token obtained");
     } else {
-      console.warn("⚠️ Could not obtain development token");
+      const errorData = await response.json();
+      console.warn("⚠️ Could not obtain development token:", response.status, errorData);
     }
   } catch (error) {
     console.warn("⚠️ Failed to obtain development token:", error.message);
