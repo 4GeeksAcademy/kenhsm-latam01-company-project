@@ -1,7 +1,7 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
 
 const config = await loadPublicConfig();
-const apiBase = (config.NEXT_PUBLIC_REPORTING_API_ENDPOINT || "http://127.0.0.1:8000").replace(/\/$/, "");
+const apiBase = (config.NEXT_PUBLIC_REPORTING_API_ENDPOINT || "http://localhost:8001").replace(/\/$/, "");
 const tokenKey = "brasaland_access_token";
 const sessionStorageKey = "brasaland_manager_support_session_id";
 const locationStorageKey = "brasaland_manager_support_location_id";

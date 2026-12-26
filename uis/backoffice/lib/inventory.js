@@ -21,9 +21,9 @@ export async function getApiBase() {
   try {
     const { loadPublicConfig } = await import("./runtime-config.mjs");
     const runtimeConfig = await loadPublicConfig();
-    return runtimeConfig.NEXT_PUBLIC_INVENTORY_API_URL || "http://127.0.0.1:8000";
+    return runtimeConfig.NEXT_PUBLIC_INVENTORY_API_URL || "http://localhost:8001";
   } catch {
-    return "http://127.0.0.1:8000";
+    return "http://localhost:8001";
   }
 }
 

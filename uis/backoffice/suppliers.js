@@ -4,7 +4,7 @@ import { track } from "./src/services/telemetry.mjs";
 
 const app = document.querySelector("#app");
 const runtimeConfig = await loadPublicConfig();
-const apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://127.0.0.1:8000";
+const apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
 
 // Valid categories from BRIEFING
 const VALID_CATEGORIES = [

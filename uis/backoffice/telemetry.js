@@ -3,7 +3,7 @@ import { loadPublicConfig } from "./runtime-config.mjs";
 const config = await loadPublicConfig();
 const reportUrl = (
   config.NEXT_PUBLIC_TELEMETRY_REPORT_ENDPOINT
-  || (config.NEXT_PUBLIC_TELEMETRY_ENDPOINT || "http://127.0.0.1:8000/telemetry/events").replace(/\/events\/?$/, "/report")
+  || (config.NEXT_PUBLIC_TELEMETRY_ENDPOINT || "http://localhost:8001/telemetry/events").replace(/\/events\/?$/, "/report")
 ).replace(/\/$/, "");
 const form = document.querySelector("#period-form");
 const startInput = document.querySelector("#start-date");
