@@ -53,10 +53,9 @@ async function init() {
     
     renderUI();
     
-    // Try to obtain development token if not already in storage
-    if (!authToken) {
-      await obtainDevToken();
-    }
+    // Always try to obtain development token for suppliers page
+    // (reload page or clear localStorage if old token exists)
+    await obtainDevToken();
     
     console.log("📡 Fetching suppliers...");
     await loadSuppliers();
