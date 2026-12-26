@@ -11,7 +11,8 @@ let apiBase = "http://localhost:8001"; // Default fallback
 (async () => {
   try {
     const runtimeConfig = await loadPublicConfig();
-    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8001";
+    // Note: empty string means using proxy on backoffice, so check for undefined/null only
+    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT !== undefined ? runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT : (window.BRASALAND_API_URL || "http://localhost:8001");
     console.log("✅ API Base URL loaded:", apiBase || "(using proxy at /)");
   } catch (error) {
     console.error("❌ Failed to load config:", error);
