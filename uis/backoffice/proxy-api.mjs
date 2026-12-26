@@ -1,21 +1,19 @@
 /**
- * Proxy API module for Codespaces compatibility
+ * Proxy API module for browser-based API calls
  * 
- * This module provides proxy endpoints that forward requests from the backoffice
- * to the actual API services. This is necessary in Codespaces where port forwarding
- * is unreliable for cross-origin requests.
+ * This module makes fetch calls to the backoffice /api endpoint,
+ * which proxies them to the actual API server. This avoids CORS issues
+ * and works in Codespaces where port forwarding is unreliable.
  */
-
-const API_BASE = "http://localhost:8000";
 
 /**
  * Proxy GET request to suppliers API
  */
 export async function getSuppliers() {
-  console.log("📡 Proxying request to /suppliers");
+  console.log("📡 Fetching suppliers via proxy (/api/suppliers)");
   
   try {
-    const response = await fetch(`${API_BASE}/suppliers`, {
+    const response = await fetch("/api/suppliers", {
       method: "GET",
       headers: {
         "Accept": "application/json",
@@ -40,10 +38,10 @@ export async function getSuppliers() {
  * Proxy POST request to create supplier
  */
 export async function createSupplier(supplierData) {
-  console.log("📡 Proxying POST to /suppliers");
+  console.log("📡 Creating supplier via proxy (/api/suppliers)");
   
   try {
-    const response = await fetch(`${API_BASE}/suppliers`, {
+    const response = await fetch("/api/suppliers", {
       method: "POST",
       headers: {
         "Accept": "application/json",
@@ -69,10 +67,10 @@ export async function createSupplier(supplierData) {
  * Proxy PUT request to update supplier
  */
 export async function updateSupplier(id, supplierData) {
-  console.log(`📡 Proxying PUT to /suppliers/${id}`);
+  console.log(`📡 Updating supplier via proxy (/api/suppliers/${id})`);
   
   try {
-    const response = await fetch(`${API_BASE}/suppliers/${id}`, {
+    const response = await fetch(`/api/suppliers/${id}`, {
       method: "PUT",
       headers: {
         "Accept": "application/json",
@@ -98,10 +96,10 @@ export async function updateSupplier(id, supplierData) {
  * Proxy DELETE request to remove supplier
  */
 export async function deleteSupplier(id) {
-  console.log(`📡 Proxying DELETE to /suppliers/${id}`);
+  console.log(`📡 Deleting supplier via proxy (/api/suppliers/${id})`);
   
   try {
-    const response = await fetch(`${API_BASE}/suppliers/${id}`, {
+    const response = await fetch(`/api/suppliers/${id}`, {
       method: "DELETE",
       headers: {
         "Accept": "application/json"
@@ -123,10 +121,10 @@ export async function deleteSupplier(id) {
  * Proxy telemetry event
  */
 export async function sendTelemetry(eventData) {
-  console.log("📡 Proxying telemetry event");
+  console.log("📡 Sending telemetry via proxy (/api/telemetry/events)");
   
   try {
-    const response = await fetch(`${API_BASE}/telemetry/events`, {
+    const response = await fetch("/api/telemetry/events", {
       method: "POST",
       headers: {
         "Accept": "application/json",
