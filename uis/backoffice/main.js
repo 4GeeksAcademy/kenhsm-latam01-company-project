@@ -200,9 +200,14 @@ async function createIncident(event) {
   button.disabled = true; status.textContent = "Registrando...";
   try {
     const payload = Object.fromEntries(new FormData(form));
+    console.log("📤 Enviando incidencia:", payload);
     const response = await fetch(`${apiBase}/api/incidents`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
-    if (!response.ok) throw new Error("No se pudo registrar la incidencia. Revisa los campos.");
+    console.log("📥 Respuesta del servidor:", data, "Status:", response.status);
+    if (!response.ok) {
+      const errorMessage = data?.detail?.fields ? Object.entries(data.detail.fields).map(([field, msg]) => `${field}: ${msg}`).join(", ") : data?.detail?.message || "No se pudo registrar la incidencia. Revisa los campos.";
+      throw new Error(errorMessage);
+    }
     form.reset(); status.textContent = "Incidencia registrada correctamente."; await loadIncidents();
   } catch (error) { status.textContent = error.message; } finally { button.disabled = false; }
 }
