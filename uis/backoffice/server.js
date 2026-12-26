@@ -24,7 +24,7 @@ app.use(express.json());
 app.use(express.static(__dirname)); // Serve static files from current directory
 
 // API proxy base URL
-const API_BASE = process.env.API_BASE || "http://localhost:8000";
+const API_BASE = process.env.API_BASE || "http://localhost:8001";
 console.log(`🚀 Backoffice proxy server starting on port ${PORT}`);
 console.log(`📡 Proxying API calls to: ${API_BASE}`);
 
