@@ -64,10 +64,10 @@ export async function createSupplier(supplierData) {
 }
 
 /**
- * Proxy PUT request to update supplier
+ * Proxy PUT request to update supplier (full update)
  */
 export async function updateSupplier(id, supplierData) {
-  console.log(`📡 Updating supplier via proxy (/api/suppliers/${id})`);
+  console.log(`📡 Updating supplier via proxy (PUT /api/suppliers/${id})`);
   
   try {
     const response = await fetch(`/api/suppliers/${id}`, {
@@ -85,6 +85,34 @@ export async function updateSupplier(id, supplierData) {
     
     const data = await response.json();
     console.log("✅ Updated supplier:", data.id);
+    return data;
+  } catch (error) {
+    console.error("❌ Proxy error:", error);
+    throw error;
+  }
+}
+
+/**
+ * Proxy PATCH request to update supplier status
+ */
+export async function updateSupplierStatus(id, newStatus) {
+  console.log(`📡 Updating supplier status via proxy (PATCH /api/suppliers/${id}/status)`);
+  
+  try {
+    const response = await fetch(`/api/suppliers/${id}/status?status_value=${newStatus}`, {
+      method: "PATCH",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status} ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    console.log("✅ Updated supplier status:", data.id);
     return data;
   } catch (error) {
     console.error("❌ Proxy error:", error);

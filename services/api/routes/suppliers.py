@@ -95,6 +95,38 @@ async def get_supplier(supplier_id: int) -> SupplierResponse:
     
     return supplier_to_response(doc)
 
+@router.put("/{supplier_id}", response_model=SupplierResponse)
+async def update_supplier(supplier_id: int, supplier: SupplierCreate) -> SupplierResponse:
+    """Update a supplier (full update)."""
+    db = get_db()
+    suppliers_table = db.table("suppliers")
+    
+    doc = suppliers_table.get(doc_id=supplier_id)
+    if not doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Supplier with ID {supplier_id} not found"
+        )
+    
+    # Prepare updated supplier data
+    supplier_data = {
+        "name": supplier.name,
+        "country": supplier.country,
+        "categories": supplier.categories,
+        "rate_per_unit": supplier.rate_per_unit,
+        "currency": supplier.currency,
+        "status": supplier.status,
+        "contact_email": supplier.contact_email,
+        "notes": supplier.notes,
+        "updated_at": datetime.now().isoformat()
+    }
+    
+    # Update supplier
+    suppliers_table.update(supplier_data, doc_ids=[supplier_id])
+    
+    updated_doc = suppliers_table.get(doc_id=supplier_id)
+    return supplier_to_response(updated_doc)
+
 @router.patch("/{supplier_id}/rate", response_model=SupplierResponse)
 async def update_supplier_rate(supplier_id: int, rate_per_unit: float) -> SupplierResponse:
     """Update supplier rate."""

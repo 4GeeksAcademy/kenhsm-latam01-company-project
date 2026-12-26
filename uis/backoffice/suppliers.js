@@ -1,5 +1,5 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
-import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from "./proxy-api.mjs";
+import { getSuppliers, createSupplier, updateSupplier, updateSupplierStatus, deleteSupplier } from "./proxy-api.mjs";
 import { Sidebar, DashboardHeader } from "./components.js";
 import { track } from "./src/services/telemetry.mjs";
 
@@ -437,12 +437,8 @@ window.toggleStatus = async function(id, newStatus) {
 
   try {
     if (useProxy) {
-      // For proxy, we update via updateSupplier
-      const supplier = suppliers.find(s => s.id === id);
-      if (supplier) {
-        const updated = { ...supplier, status: newStatus };
-        await updateSupplier(id, updated);
-      }
+      // Use the status-specific endpoint via proxy
+      await updateSupplierStatus(id, newStatus);
     } else {
       const response = await fetch(`${apiBase}/suppliers/${id}/status?status_value=${newStatus}`, {
         method: "PATCH"
