@@ -43,11 +43,22 @@
 
 31. Fixed suppliers endpoint routing that was broken: updated `uis/backoffice/proxy-api.mjs` to call `/api/supply-chain/suppliers` instead of the outdated `/api/suppliers` path. The backend module correctly registers the supplier router under `/supply_chain` prefix, but the proxy module had hardcoded the wrong path. All five supplier functions (GET, POST, PUT, PATCH status, DELETE) now target the correct endpoint. Verified endpoint returns 200 with two seed suppliers.
 
+32. **SESSION 2026-12-26 - SUPPLIERS CRUD COMPLETE:**
+    - Fixed 401 Unauthorized error on suppliers loading: Added automatic token retrieval via `obtainDevToken()` to `suppliers.js` that obtains JWT before loading supplier list
+    - Added missing CRUD endpoints: Implemented POST, PUT, DELETE, PATCH endpoints for supplier management in backend (`/api/supply-chain/suppliers`)
+    - Created `SupplierCreate` schema for input validation in backend
+    - Fixed supplier ID generation: Auto-increments from existing IDs (SUP-001, SUP-002, etc.)
+    - Fixed button handlers in backoffice: Added quotes around IDs in onclick attributes to properly pass string parameters
+    - Renamed `deleteSupplier` import to `deleteSupplierAPI` to avoid name collision with window function
+    - **STATUS:** Suppliers directory fully operational (create, read, update, delete, status changes all working from backoffice UI)
+    - **BLOCKER:** Incidents registration stopped working - needs investigation in next session
+
 ## Proximos pasos previstos
 
 1. Crear el primer servicio backend en `services/` (por ejemplo, `admin-api/` o `telemetry-worker/`). — done via `services/brasaland-api`.
 2. **COMPLETADO:** Implementado Directorio de Proveedores con FastAPI + TinyDB + Pydantic, seeder con 15 proveedores iniciales, 17 tests de cobertura completa, y interfaz backoffice responsiva.
 3. **COMPLETADO (Milestone 5):** Implemented Inventory ORM with dual-database architecture, SQLModel for Supabase, TinyDB user integration, immutable stock, and HTTP 400 negative-stock validation.
+4. **NEXT SESSION:** Debug incidents endpoint - verify why registration stopped working, test end-to-end flow
 4. Definir scripts de validacion por area (lint, type-check, test, build) para estandarizar verificacion pre-PR.
 5. Expandir catalogo de skills de agente para tareas recurrentes (por ejemplo, decision log updater, release notes generator).
 6. Conectar progresivamente las UIs con servicios reales y datos operativos.
