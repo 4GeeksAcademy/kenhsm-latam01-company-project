@@ -34,9 +34,12 @@ console.log(`📡 Proxying API calls to: ${API_BASE}`);
  */
 app.use('/api', async (req, res, next) => {
   try {
-    // Extract the API path (everything after /api)
+    // Extract the API path (everything after /api) including query parameters
     const apiPath = req.path; // This includes the leading /
-    const targetUrl = `${API_BASE}${apiPath}`;
+    const queryString = Object.keys(req.query).length > 0 
+      ? '?' + new URLSearchParams(req.query).toString()
+      : '';
+    const targetUrl = `${API_BASE}${apiPath}${queryString}`;
     
     console.log(`📡 ${req.method} ${req.url} → ${targetUrl}`);
     
@@ -49,7 +52,7 @@ app.use('/api', async (req, res, next) => {
       }
     };
     
-    // Add body for POST/PUT requests
+    // Add body for POST/PUT/PATCH requests
     let body = null;
     if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
       body = JSON.stringify(req.body);
@@ -63,7 +66,7 @@ app.use('/api', async (req, res, next) => {
     res.status(response.status);
     res.setHeader('Content-Type', 'application/json');
     
-    console.log(`✅ ${response.status} - ${apiPath}`);
+    console.log(`✅ ${response.status} - ${apiPath}${queryString}`);
     res.send(data);
   } catch (error) {
     console.error(`❌ Proxy error:`, error.message);
