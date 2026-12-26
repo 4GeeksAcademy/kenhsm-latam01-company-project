@@ -102,9 +102,10 @@ export async function updateSupplierStatus(id, newStatus) {
   console.log(`📡 Updating supplier status via proxy (PATCH /api/supply-chain/suppliers/${id}/status)`);
   
   try {
-    const response = await fetch(`/api/supply-chain/suppliers/${id}/status?status_value=${newStatus}`, {
+    const response = await fetch(`/api/supply-chain/suppliers/${id}/status`, {
       method: "PATCH",
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status: newStatus })
     });
     
     if (!response.ok) {

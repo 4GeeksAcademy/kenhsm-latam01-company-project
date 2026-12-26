@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from brasaland_api.core.deps import get_current_user, require_manager_or_admin
-from brasaland_api.modules.supply_chain.schemas import PurchaseOrderCreate, PurchaseOrderOut, SupplierOut
+from brasaland_api.modules.supply_chain.schemas import SupplierCreate, SupplierOut, PurchaseOrderCreate, PurchaseOrderOut
 from brasaland_api.modules.users.models import UserRecord
 
 router = APIRouter(prefix="/supply-chain", tags=["supply-chain"])
@@ -47,7 +47,88 @@ def list_suppliers(current_user: UserRecord = Depends(get_current_user)) -> list
     return _SUPPLIERS
 
 
-@router.post("/purchase-orders", response_model=PurchaseOrderOut, status_code=status.HTTP_201_CREATED)
+@router.post("/suppliers", response_model=SupplierOut, status_code=status.HTTP_201_CREATED)
+def create_supplier(
+    supplier_data: SupplierCreate, 
+    current_user: UserRecord = Depends(get_current_user)
+) -> SupplierOut:
+    # Generate ID: increment from existing IDs
+    max_num = 0
+    for s in _SUPPLIERS:
+        try:
+            num = int(s["id"].split("-")[1])
+            if num > max_num:
+                max_num = num
+        except (IndexError, ValueError):
+            pass
+    
+    new_id = f"SUP-{max_num + 1:03d}"
+    
+    new_supplier = {
+        "id": new_id,
+        **supplier_data.model_dump(),
+        "updated_at": datetime.now(timezone.utc),
+    }
+    
+    _SUPPLIERS.append(new_supplier)
+    return new_supplier
+
+
+@router.put("/suppliers/{supplier_id}", response_model=SupplierOut)
+def update_supplier(
+    supplier_id: str,
+    supplier_data: SupplierCreate,
+    current_user: UserRecord = Depends(get_current_user)
+) -> SupplierOut:
+    for i, s in enumerate(_SUPPLIERS):
+        if s["id"] == supplier_id:
+            updated_supplier = {
+                "id": supplier_id,
+                **supplier_data.model_dump(),
+                "updated_at": datetime.now(timezone.utc),
+            }
+            _SUPPLIERS[i] = updated_supplier
+            return updated_supplier
+    
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supplier not found")
+
+
+@router.delete("/suppliers/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_supplier(
+    supplier_id: str,
+    current_user: UserRecord = Depends(get_current_user)
+):
+    for i, s in enumerate(_SUPPLIERS):
+        if s["id"] == supplier_id:
+            _SUPPLIERS.pop(i)
+            return
+    
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supplier not found")
+
+
+@router.patch("/suppliers/{supplier_id}/status", response_model=SupplierOut)
+def update_supplier_status(
+    supplier_id: str,
+    status_update: dict,
+    current_user: UserRecord = Depends(get_current_user)
+) -> SupplierOut:
+    if "status" not in status_update:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Status field is required")
+    
+    new_status = status_update["status"]
+    if new_status not in ["active", "suspended"]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid status value")
+    
+    for s in _SUPPLIERS:
+        if s["id"] == supplier_id:
+            s["status"] = new_status
+            s["updated_at"] = datetime.now(timezone.utc)
+            return s
+    
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supplier not found")
+
+
+
 def create_purchase_order(
     payload: PurchaseOrderCreate, current_user: UserRecord = Depends(require_manager_or_admin)
 ) -> PurchaseOrderOut:
