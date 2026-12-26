@@ -109,20 +109,27 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-app.include_router(agent_router, prefix="/api")
-app.include_router(agent_chat_router, prefix="/api")
-app.include_router(users_router, prefix="/api")
-app.include_router(profiles_router, prefix="/api")
-app.include_router(operations_router, prefix="/api")
-app.include_router(incidents_router, prefix="/api")
-app.include_router(rfp_intake_router, prefix="/api")
-app.include_router(supply_chain_router, prefix="/api")
-app.include_router(inventory_router, prefix="/api")
-app.include_router(hr_router, prefix="/api")
-app.include_router(telemetry_router, prefix="/api")
-app.include_router(tasks_router, prefix="/api")
-app.include_router(knowledge_router, prefix="/api")
-app.include_router(reporting_router, prefix="/api")
+
+# API v1 routers - all under /api prefix
+api_routers = [
+    agent_router,
+    agent_chat_router,
+    users_router,
+    profiles_router,
+    operations_router,
+    incidents_router,
+    rfp_intake_router,
+    supply_chain_router,
+    inventory_router,
+    hr_router,
+    telemetry_router,
+    tasks_router,
+    knowledge_router,
+    reporting_router,
+]
+
+for router in api_routers:
+    app.include_router(router, prefix="/api")
 
 
 @app.get("/", tags=["info"])

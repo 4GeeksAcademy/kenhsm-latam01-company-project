@@ -8,7 +8,7 @@ from brasaland_api.modules.incidents.schemas import IncidentCreate, IncidentOut,
 from brasaland_shared.incidents import validate_incident_payload
 
 router = APIRouter(
-    prefix="/api/incidents",
+    prefix="/incidents",
     tags=["incidents"],
     dependencies=[Depends(get_current_user)],
 )

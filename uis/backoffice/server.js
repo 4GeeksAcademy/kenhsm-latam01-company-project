@@ -22,6 +22,7 @@ const __dirname = path.dirname(__filename);
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true })); // Parse form-encoded data
+app.use(express.static(__dirname)); // Serve static files from current directory
 
 // API proxy base URL
 const API_BASE = process.env.API_BASE || "http://localhost:8001";
@@ -42,6 +43,7 @@ const proxyRequest = async (req, res, basePath = '/api') => {
     const targetUrl = `${API_BASE}${basePath}${apiPath}${queryString}`;
     
     console.log(`📡 ${req.method} ${req.url} → ${targetUrl}`);
+    console.log(`   Content-Type received: ${req.headers['content-type']}`);
     
     // Forward the request
     const options = {
@@ -49,11 +51,9 @@ const proxyRequest = async (req, res, basePath = '/api') => {
       headers: {}
     };
     
-    // Preserve original Content-Type, default to application/json
+    // Preserve original Content-Type
     if (req.headers['content-type']) {
       options.headers['Content-Type'] = req.headers['content-type'];
-    } else {
-      options.headers['Content-Type'] = 'application/json';
     }
     
     options.headers['Accept'] = 'application/json';
@@ -64,17 +64,25 @@ const proxyRequest = async (req, res, basePath = '/api') => {
     }
     
     // Add body for POST/PUT/PATCH requests
-    let body = null;
     if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
-      // If the content is form-encoded, send it as-is; otherwise JSON-stringify
-      if (req.headers['content-type'] === 'application/x-www-form-urlencoded') {
-        // For form data, we need to reconstruct the query string from req.body
-        body = new URLSearchParams(req.body).toString();
-      } else {
-        body = JSON.stringify(req.body);
+      // Send body as-is from the original request if available
+      // If body is already parsed by express, convert back to string appropriately
+      if (req.body && typeof req.body === 'string') {
+        options.body = req.body;
+        console.log(`   📝 String body: ${req.body.substring(0, 100)}`);
+      } else if (req.body && req.headers['content-type']?.includes('application/x-www-form-urlencoded')) {
+        // Convert parsed form data back to URL encoded string
+        const params = new URLSearchParams(req.body);
+        options.body = params.toString();
+        console.log(`   📝 Form body reconstructed: ${options.body.substring(0, 100)}`);
+      } else if (req.body) {
+        // For JSON, stringify it
+        options.body = JSON.stringify(req.body);
+        console.log(`   📝 JSON body: ${options.body.substring(0, 100)}`);
       }
-      options.body = body;
     }
+    
+    console.log(`   🔗 Headers: ${JSON.stringify(options.headers)}`);
     
     const response = await fetch(targetUrl, options);
     const data = await response.text();
@@ -92,16 +100,23 @@ const proxyRequest = async (req, res, basePath = '/api') => {
 };
 
 /**
- * Proxy endpoint for API requests (adds /api prefix)
- * Routes: /api/suppliers, /api/telemetry/events, etc.
+ * Proxy endpoint for API requests
+ * Routes: /api/suppliers, /api/telemetry/events, /api/incidents, etc.
+ * Note: req.path will NOT include the /api prefix since Express strips it
  */
-app.use('/api', (req, res) => proxyRequest(req, res, '/api'));
+app.use('/api', (req, res) => {
+  // For /api routes, we need to add /api back since Express stripped it
+  proxyRequest(req, res, '/api');
+});
 
 /**
- * Proxy endpoint for auth requests (no /api prefix, auth is at root)
+ * Proxy endpoint for auth requests (auth is at /auth root on backend)
  * Routes: /auth/login, /auth/register, etc.
  */
-app.use('/auth', (req, res) => proxyRequest(req, res, '/auth'));
+app.use('/auth', (req, res) => {
+  // For /auth routes, no /api prefix needed
+  proxyRequest(req, res, '/auth');
+});
 
 // Health check
 app.get('/health', (req, res) => {
