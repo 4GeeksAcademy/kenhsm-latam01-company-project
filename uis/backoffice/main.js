@@ -30,8 +30,8 @@ let authToken = localStorage.getItem("brasaland_auth_token"); // Try to load tok
 async function obtainDevToken() {
   try {
     // Try to login with default dev credentials
-    // Use the correct /api/auth/login path for the API
-    const loginUrl = getApiUrl("/auth/login");
+    // The auth endpoint is at /auth/login, not /api/auth/login
+    const loginUrl = getApiBaseUrl() ? `${getApiBaseUrl()}/auth/login` : `/auth/login`;
     console.log("🔐 Attempting to get token from:", loginUrl);
     
     const response = await fetch(loginUrl, {
