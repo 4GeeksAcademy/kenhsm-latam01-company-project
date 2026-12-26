@@ -21,7 +21,7 @@ const __dirname = path.dirname(__filename);
 
 // Middleware
 app.use(express.json());
-app.use(express.static(__dirname)); // Serve static files from current directory
+app.use(express.urlencoded({ extended: true })); // Parse form-encoded data
 
 // API proxy base URL
 const API_BASE = process.env.API_BASE || "http://localhost:8001";
@@ -29,34 +29,50 @@ console.log(`🚀 Backoffice proxy server starting on port ${PORT}`);
 console.log(`📡 Proxying API calls to: ${API_BASE}`);
 
 /**
- * Proxy endpoint for all API requests
- * Routes: /api/suppliers, /api/telemetry/events, etc.
+ * Generic proxy middleware to forward requests to backend
  */
-app.use('/api', async (req, res, next) => {
+const proxyRequest = async (req, res, basePath = '/api') => {
   try {
-    // Extract the API path (everything after /api) including query parameters
     const apiPath = req.path; // This includes the leading /
     const queryString = Object.keys(req.query).length > 0 
       ? '?' + new URLSearchParams(req.query).toString()
       : '';
-    // Need to add /api prefix since the backend has all routes under /api
-    const targetUrl = `${API_BASE}/api${apiPath}${queryString}`;
+    
+    // Build target URL with the basePath
+    const targetUrl = `${API_BASE}${basePath}${apiPath}${queryString}`;
     
     console.log(`📡 ${req.method} ${req.url} → ${targetUrl}`);
     
     // Forward the request
     const options = {
       method: req.method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
+      headers: {}
     };
+    
+    // Preserve original Content-Type, default to application/json
+    if (req.headers['content-type']) {
+      options.headers['Content-Type'] = req.headers['content-type'];
+    } else {
+      options.headers['Content-Type'] = 'application/json';
+    }
+    
+    options.headers['Accept'] = 'application/json';
+    
+    // Forward authorization headers if present
+    if (req.headers.authorization) {
+      options.headers.authorization = req.headers.authorization;
+    }
     
     // Add body for POST/PUT/PATCH requests
     let body = null;
     if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
-      body = JSON.stringify(req.body);
+      // If the content is form-encoded, send it as-is; otherwise JSON-stringify
+      if (req.headers['content-type'] === 'application/x-www-form-urlencoded') {
+        // For form data, we need to reconstruct the query string from req.body
+        body = new URLSearchParams(req.body).toString();
+      } else {
+        body = JSON.stringify(req.body);
+      }
       options.body = body;
     }
     
@@ -73,7 +89,19 @@ app.use('/api', async (req, res, next) => {
     console.error(`❌ Proxy error:`, error.message);
     res.status(502).json({ error: "Bad Gateway", details: error.message });
   }
-});
+};
+
+/**
+ * Proxy endpoint for API requests (adds /api prefix)
+ * Routes: /api/suppliers, /api/telemetry/events, etc.
+ */
+app.use('/api', (req, res) => proxyRequest(req, res, '/api'));
+
+/**
+ * Proxy endpoint for auth requests (no /api prefix, auth is at root)
+ * Routes: /auth/login, /auth/register, etc.
+ */
+app.use('/auth', (req, res) => proxyRequest(req, res, '/auth'));
 
 // Health check
 app.get('/health', (req, res) => {
