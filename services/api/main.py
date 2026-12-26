@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 
 try:
@@ -21,7 +22,10 @@ app = FastAPI(
     title="Brasaland Supplier Directory API",
     description="API for managing Brasaland supplier directory",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json"
 )
 
 # Add CORS middleware
@@ -38,5 +42,5 @@ app.include_router(suppliers.router, prefix="/suppliers", tags=["suppliers"])
 
 @app.get("/")
 async def root():
-    """Root endpoint."""
-    return {"message": "Brasaland Supplier Directory API"}
+    """Redirect to Swagger UI documentation."""
+    return RedirectResponse(url="/docs")

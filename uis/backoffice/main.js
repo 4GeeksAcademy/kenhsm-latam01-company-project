@@ -12,7 +12,7 @@ const categoryLabels = { equipment_failure: "Equipamiento", supply_issue: "Abast
 let activeWorkflow = null;
 let abandonmentTimer = null;
 
-import { mountApp } from "../shared/dom.js";
+import { mountApp } from "./dom.js";
 
 mountApp("#app", () => `
     <div class="layout">

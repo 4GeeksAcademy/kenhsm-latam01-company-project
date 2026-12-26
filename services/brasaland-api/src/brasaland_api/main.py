@@ -7,7 +7,7 @@ import os
 import sys
 import time
 from pathlib import Path
-
+from fastapi.responses import RedirectResponse
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -48,7 +48,14 @@ for variable_name, secret in (
     if secret:
         os.environ.setdefault(variable_name, secret.get_secret_value())
 
-app = FastAPI(title="Brasaland API", version="0.1.0")
+app = FastAPI(
+    title="Brasaland API",
+    version="0.1.0",
+    description="API central para operaciones de Brasaland",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json"
+)
 timing_logger = logging.getLogger("api.timing")
 timing_logger.setLevel(logging.INFO)
 if not timing_logger.handlers:
@@ -116,6 +123,12 @@ app.include_router(telemetry_router)
 app.include_router(tasks_router)
 app.include_router(knowledge_router)
 app.include_router(reporting_router)
+
+
+@app.get("/", tags=["info"])
+async def root():
+    """API root - redirige a documentación."""
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health", response_model=HealthOut, tags=["health"])
