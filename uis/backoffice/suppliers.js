@@ -8,6 +8,7 @@ const app = document.querySelector("#app");
 // Default configuration
 let apiBase = "http://localhost:8000";
 let useProxy = false;
+let authToken = localStorage.getItem("brasaland_auth_token"); // Try to load token from storage
 
 // Valid categories from BRIEFING
 const VALID_CATEGORIES = [
@@ -52,6 +53,11 @@ async function init() {
     
     renderUI();
     
+    // Try to obtain development token if not already in storage
+    if (!authToken) {
+      await obtainDevToken();
+    }
+    
     console.log("📡 Fetching suppliers...");
     await loadSuppliers();
     
@@ -62,6 +68,34 @@ async function init() {
   } catch (error) {
     console.error("❌ Error during init:", error);
     throw error;
+  }
+}
+
+async function obtainDevToken() {
+  try {
+    // Try to login with default dev credentials
+    const loginUrl = useProxy ? `/auth/login` : `${apiBase}/auth/login`;
+    console.log("🔐 Attempting to get token from:", loginUrl);
+    
+    const response = await fetch(loginUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "username=test@example.com&password=TestPassword123"
+    });
+    
+    console.log("🔐 Login response status:", response.status);
+    
+    if (response.ok) {
+      const data = await response.json();
+      authToken = data.access_token;
+      localStorage.setItem("brasaland_auth_token", authToken);
+      console.log("✅ Development token obtained");
+    } else {
+      const errorData = await response.json();
+      console.warn("⚠️ Could not obtain development token:", response.status, errorData);
+    }
+  } catch (error) {
+    console.warn("⚠️ Failed to obtain development token:", error.message);
   }
 }
 
