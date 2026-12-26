@@ -39,7 +39,8 @@ app.use('/api', async (req, res, next) => {
     const queryString = Object.keys(req.query).length > 0 
       ? '?' + new URLSearchParams(req.query).toString()
       : '';
-    const targetUrl = `${API_BASE}${apiPath}${queryString}`;
+    // Need to add /api prefix since the backend has all routes under /api
+    const targetUrl = `${API_BASE}/api${apiPath}${queryString}`;
     
     console.log(`📡 ${req.method} ${req.url} → ${targetUrl}`);
     
