@@ -1,5 +1,5 @@
 import { loadPublicConfig } from "./runtime-config.mjs";
-import { getSuppliers, createSupplier, updateSupplier, updateSupplierStatus, deleteSupplier } from "./proxy-api.mjs";
+import { getSuppliers, createSupplier, updateSupplier, updateSupplierStatus, deleteSupplier as deleteSupplierAPI } from "./proxy-api.mjs";
 import { Sidebar, DashboardHeader } from "./components.js";
 import { track } from "./src/services/telemetry.mjs";
 
@@ -340,11 +340,11 @@ function renderSuppliers() {
             </td>
             <td>
               <div class="action-buttons">
-                <button class="btn-sm btn-edit" onclick="editSupplier(${supplier.id})">Editar</button>
-                <button class="btn-sm ${supplier.status === 'active' ? 'btn-suspend' : 'btn-edit'}" onclick="toggleStatus(${supplier.id}, '${supplier.status === 'active' ? 'suspended' : 'active'}')">
+                <button class="btn-sm btn-edit" onclick="editSupplier('${supplier.id}')">Editar</button>
+                <button class="btn-sm ${supplier.status === 'active' ? 'btn-suspend' : 'btn-edit'}" onclick="toggleStatus('${supplier.id}', '${supplier.status === 'active' ? 'suspended' : 'active'}')">
                   ${supplier.status === 'active' ? 'Suspender' : 'Activar'}
                 </button>
-                <button class="btn-sm btn-delete" onclick="deleteSupplier(${supplier.id})">Eliminar</button>
+                <button class="btn-sm btn-delete" onclick="deleteSupplier('${supplier.id}')">Eliminar</button>
               </div>
             </td>
           </tr>
@@ -495,7 +495,7 @@ window.deleteSupplier = async function(id) {
 
   try {
     if (useProxy) {
-      await deleteSupplier(id);
+      await deleteSupplierAPI(id);
     } else {
       const response = await fetch(`${apiBase}/suppliers/${id}`, {
         method: "DELETE"
