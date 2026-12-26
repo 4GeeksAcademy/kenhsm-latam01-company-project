@@ -4,19 +4,8 @@ import { track } from "./src/services/telemetry.mjs";
 
 const app = document.querySelector("#app");
 
-// Initialize configuration asynchronously
-let apiBase = "http://localhost:8000"; // Default fallback
-
-(async () => {
-  try {
-    const runtimeConfig = await loadPublicConfig();
-    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
-    console.log("✅ API Base URL loaded:", apiBase);
-  } catch (error) {
-    console.error("❌ Failed to load config:", error);
-    apiBase = "http://localhost:8000";
-  }
-})();
+// Default configuration
+let apiBase = "http://localhost:8000";
 
 // Valid categories from BRIEFING
 const VALID_CATEGORIES = [
@@ -43,15 +32,29 @@ let editingSupplier = null;
 
 // Initialize app
 async function init() {
-  // Wait for configuration to load
-  const runtimeConfig = await loadPublicConfig();
-  apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
-  console.log("✅ API Base URL loaded:", apiBase);
-  
-  renderUI();
-  await loadSuppliers();
-  setupEventListeners();
-  track("section_viewed", { section_id: "suppliers", client_area: "backoffice", navigation_source: "menu" });
+  try {
+    console.log("🚀 Initializing suppliers...");
+    
+    // Load configuration first
+    const runtimeConfig = await loadPublicConfig();
+    console.log("📋 Runtime config received:", runtimeConfig);
+    
+    apiBase = runtimeConfig.NEXT_PUBLIC_ADMIN_API_ENDPOINT || window.BRASALAND_API_URL || "http://localhost:8000";
+    console.log("✅ Using apiBase:", apiBase);
+    
+    renderUI();
+    
+    console.log("📡 Fetching suppliers from:", `${apiBase}/suppliers`);
+    await loadSuppliers();
+    
+    setupEventListeners();
+    track("section_viewed", { section_id: "suppliers", client_area: "backoffice", navigation_source: "menu" });
+    
+    console.log("✅ Suppliers initialized successfully");
+  } catch (error) {
+    console.error("❌ Error during init:", error);
+    throw error;
+  }
 }
 
 function renderUI() {
@@ -201,14 +204,26 @@ function updateCurrency() {
 
 async function loadSuppliers() {
   try {
-    const response = await fetch(`${apiBase}/suppliers`);
-    if (!response.ok) throw new Error("Failed to load suppliers");
+    console.log("🔄 loadSuppliers() called with apiBase:", apiBase);
+    const url = `${apiBase}/suppliers`;
+    console.log(`📡 Fetching from: ${url}`);
+    
+    const response = await fetch(url);
+    console.log(`📊 Response status: ${response.status}`);
+    
+    if (!response.ok) {
+      throw new Error(`Failed to load suppliers: ${response.status} ${response.statusText}`);
+    }
+    
     suppliers = await response.json();
+    console.log(`✅ Loaded ${suppliers.length} suppliers`);
+    
     filteredSuppliers = [...suppliers];
     renderSuppliers();
   } catch (error) {
+    console.error("❌ Error in loadSuppliers:", error);
     showAlert("Error al cargar proveedores", "error");
-    console.error(error);
+    throw error;
   }
 }
 
